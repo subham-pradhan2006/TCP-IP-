@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive TCP/IP Model Simulator</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body {
+    background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+    color: #fff;
+    font-family: 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+}
+.container { max-width: 1000px; }
+.tcpip-layer {
+    background: rgba(30,30,30,0.8);
+    border: 2px solid #555;
+    padding: 20px;
+    margin: 12px 0;
+    border-radius: 12px;
+    transition: all 0.6s ease;
+    font-weight: bold;
+    font-size: 1.2rem;
+    position: relative;
+    overflow: hidden;
+}
+.tcpip-layer.active {
+    background: #0dcaf0;
+    color: #fff;
+    transform: scale(1.08);
+    box-shadow: 0 0 25px #0dcaf0;
+    animation: pulse 1s infinite alternate;
+}
+@keyframes pulse {
+    0% { box-shadow: 0 0 10px #0dcaf0; transform: scale(1.05);}
+    100% { box-shadow: 0 0 25px #0dcaf0; transform: scale(1.1);}
+}
+#packet {
+    position: absolute;
+    font-size: 2rem;
+    transition: all 1s ease;
+    left: 45%;
+    top: 150px;
+    z-index: 1000;
+}
+#explanation {
+    margin-top: 30px;
+    padding: 20px;
+    background: rgba(0,0,0,0.5);
+    border-radius: 12px;
+    min-height: 100px;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    box-shadow: 0 0 15px rgba(0,0,0,0.6);
+    transition: all 0.5s ease;
+}
+input#userMessage {
+    border-radius: 12px;
+    font-size: 1rem;
+    padding: 10px;
+}
+button#startBtn {
+    border-radius: 12px;
+    padding: 10px 25px;
+    font-size: 1rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+button#startBtn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px #0dcaf0;
+}
+@media (max-width: 768px) {
+    #packet { left: 35%; }
+    .tcpip-layer { font-size: 1rem; padding: 15px; }
+}
+</style>
+</head>
+<body>
+<div class="container text-center mt-5">
+<h1 class="mb-4">Interactive TCP/IP Model Simulator</h1>
+
+<div class="mb-3 d-flex justify-content-center">
+    <input type="text" id="userMessage" class="form-control w-50 me-2" placeholder="Type your message here" />
+    <button id="startBtn" class="btn btn-info">Send Message</button>
+</div>
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-5 col-12 mb-4">
+        <h5>Sending Side (Encapsulation)</h5>
+        <div class="tcpip-layer" id="send-application" style="background-color: #157347;">Application</div>
+        <div class="tcpip-layer" id="send-transport" style="background-color: #674188;">Transport</div>
+        <div class="tcpip-layer" id="send-internet" style="background-color: #C62E65;">Internet</div>
+        <div class="tcpip-layer" id="send-network" style="background-color: #DB4A2B;">Network Access</div>
+    </div>
+
+    <div class="col-md-5 col-12 mb-4">
+        <h5>Receiving Side (Decapsulation)</h5>
+        <div class="tcpip-layer" id="recv-network" style="background-color: #DB4A2B;">Network Access</div>
+        <div class="tcpip-layer" id="recv-internet" style="background-color: #C62E65;">Internet</div>
+        <div class="tcpip-layer" id="recv-transport" style="background-color: #674188;">Transport</div>
+        <div class="tcpip-layer" id="recv-application" style="background-color: #157347;">Application</div>
+    </div>
+</div>
+
+<div id="explanation"></div>
+<div id="packet">📦</div>
+</div><br>
+<!-- FOOTER -->
+<footer style="text-align:center; padding:10px; font-size:14px; color:#faf1f1;margin: 40px;">
+  Made with ❤️ by Subham Creation | © 2025 Subham. All rights reserved.
+</footer>
+
+<script>
+const sendLayers = ["send-application", "send-transport", "send-internet", "send-network"];
+const recvLayers = ["recv-network", "recv-internet", "recv-transport", "recv-application"];
+
+const packet = document.getElementById("packet");
+const startBtn = document.getElementById("startBtn");
+const explanation = document.getElementById("explanation");
+const userMessage = document.getElementById("userMessage");
+
+startBtn.addEventListener("click", () => {
+    const message = userMessage.value.trim();
+    if (!message) { alert("Please enter a message."); return; }
+    sendMessage(message);
+});
+
+function sendMessage(message) {
+    let delay = 0;
+    let data = message;
+
+    const transformations = [
+        {layer: "Application", desc: `Application Layer: Original message → "${data}"`, func: d => d},
+        {layer: "Transport", desc: "", func: d => {
+            const ports = "SRC Port:5050 | DST Port:80";
+            transformations[1].desc = `Transport Layer: Added port info → "${d}|${ports}"`;
+            return d + "|" + ports;
+        }},
+        {layer: "Internet", desc: "", func: d => {
+            const ips = "SRC IP:192.168.1.2 | DST IP:192.168.1.10";
+            transformations[2].desc = `Internet Layer: Added IP addresses → "${d}|${ips}"`;
+            return d + "|" + ips;
+        }},
+        {layer: "Network Access", desc: "", func: d => {
+            const macs = "SRC MAC:AA:BB:CC:11 | DST MAC:DD:EE:FF:22";
+            transformations[3].desc = `Network Access Layer: Added MAC addresses → "${d}|${macs}"`;
+            return d + "|" + macs;
+        }}
+    ];
+
+    sendLayers.forEach((layerId, i) => {
+        setTimeout(() => {
+            highlightLayer(sendLayers, layerId);
+            movePacketToLayer(layerId);
+            data = transformations[i].func(data);
+            explanation.innerText = transformations[i].desc;
+        }, delay);
+        delay += 5000;
+    });
+
+    recvLayers.forEach((layerId, i) => {
+        setTimeout(() => {
+            highlightLayer(recvLayers, layerId);
+            movePacketToLayer(layerId);
+            switch(i){
+                case 0: explanation.innerText = "Network Access Layer: Frame received, removed MAC headers."; break;
+                case 1: explanation.innerText = "Internet Layer: Removed IP headers."; break;
+                case 2: explanation.innerText = "Transport Layer: Removed port info, message ready for application."; break;
+                case 3: explanation.innerText = `Application Layer: Message delivered → "${message}"`; break;
+            }
+        }, delay);
+        delay += 5000;
+    });
+}
+
+function highlightLayer(allLayers, activeLayer) {
+    allLayers.forEach(l => document.getElementById(l).classList.remove("active"));
+    document.getElementById(activeLayer).classList.add("active");
+}
+
+function movePacketToLayer(layerId) {
+    const layer = document.getElementById(layerId);
+    const rect = layer.getBoundingClientRect();
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+
+    const top = rect.top + scrollTop + rect.height / 2 - 20;
+    const left = rect.left + rect.width / 2 - 10;
+
+    packet.style.position = "absolute";
+    packet.style.top = `${top}px`;
+    packet.style.left = `${left}px`;
+}
+</script>
+</body>
+</html>
